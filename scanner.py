@@ -27,5 +27,62 @@ COMMON_PORTS = {
     8080: "Alternate HTTP"
 }
 
-print("CYB333 - Automated Network Port Scanner")
-print(f"Configured TCP ports: {len(COMMON_PORTS)}")
+# Validate and resolve the target to an IPv4 address.
+def resolve_target(target):
+    if not target:
+        return None
+
+    try:
+        return socket.gethostbyname(target)
+    except (OSError, UnicodeError):
+        return None
+
+# Scan the predefined TCP ports on the target.
+def scan_ports(target_ip):
+    results = []
+
+    print("\nStarting TCP port scan...\n")
+
+    for port, service in COMMON_PORTS.items():
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+                sock.settimeout(1)
+                result = sock.connect_ex((target_ip, port))
+
+                if result == 0:
+                    status = "Open"
+                else:
+                    status = "Unsuccessful"
+
+        except OSError:
+            status = "Connection error"
+
+        results.append((port, service, status))
+        print(f"Port {port:<5} | {service:<15} | {status}")
+
+    return results
+# Main program.
+def main():
+    print("CYB333 - Automated Network Port Scanner")
+    print("Only scan systems you are authorized to assess.")
+    print(f"Configured TCP ports: {len(COMMON_PORTS)}")
+
+    target = input("Enter target IP address or hostname: ").strip()
+    target_ip = resolve_target(target)
+
+    if target_ip is None:
+        print("Error: Invalid or unresolvable target.")
+        return
+
+    print(f"Target: {target}")
+    print(f"Resolved IP address: {target_ip}")
+    confirmation = input("Are you authorized to scan this target? (y/n): ")
+
+    if confirmation.strip().lower() != "y":
+        print("Scan cancelled.")
+        return
+
+    results = scan_ports(target_ip)
+
+if __name__ == "__main__":
+    main()
