@@ -112,6 +112,76 @@ def display_summary(results, duration):
 
     print("\nOpen ports do not indicate confirmed vulnerabilities.")
     print("Associated services have not been independently verified.")
+# Generate and save a text-based scan report.
+def generate_report(target, target_ip, scan_date, duration, results):
+    report_directory = Path(__file__).resolve().parent / "reports"
+
+    filename = f"scan_report_{scan_date:%Y%m%d_%H%M%S_%f}.txt"
+    report_path = report_directory / filename
+
+    open_ports = [
+        port for port, service, status in results
+        if status == "Open"
+    ]
+
+    unsuccessful = sum(
+        1 for port, service, status in results
+        if status == "Unsuccessful"
+    )
+
+    errors = sum(
+        1 for port, service, status in results
+        if status == "Connection error"
+    )
+
+    try:
+        report_directory.mkdir(exist_ok=True)
+
+        with report_path.open("w", encoding="utf-8") as report:
+            report.write("CYB333 - Automated Network Port Scanner\n")
+            report.write("=" * 60 + "\n")
+
+            report.write(f"Target: {target}\n")
+            report.write(f"Resolved IP address: {target_ip}\n")
+            report.write(f"Scan date: {scan_date:%Y-%m-%d}\n")
+            report.write(f"Scan start time: {scan_date:%H:%M:%S}\n")
+            report.write(f"Scan duration: {duration:.2f} seconds\n")
+
+            report.write("\n--- Port Scan Results ---\n")
+
+            for port, service, status in results:
+                report.write(
+                    f"Port {port:<5} | {service:<15} | {status}\n"
+                )
+
+            report.write("\n--- Scan Summary ---\n")
+            report.write(f"Total ports scanned: {len(results)}\n")
+            report.write(f"Open ports: {len(open_ports)}\n")
+            report.write(f"Unsuccessful connections: {unsuccessful}\n")
+            report.write(f"Connection errors: {errors}\n")
+
+            report.write("\n--- Security Considerations ---\n")
+
+            if not open_ports:
+                report.write("No open ports were identified.\n")
+
+            for port in open_ports:
+                report.write(f"Port {port}: {SECURITY_NOTES[port]}\n")
+
+            report.write(
+                "\nOpen ports do not indicate confirmed vulnerabilities.\n"
+            )
+            report.write(
+                "Associated services have not been independently verified.\n"
+            )
+            report.write(
+                "Only scan systems you are authorized to assess.\n"
+            )
+
+        print(f"\nScan report saved to: {report_path}")
+
+    except OSError as error:
+        print(f"\nError generating scan report: {error}")
 # Main program.
 def main():
     print("CYB333 - Automated Network Port Scanner")
@@ -145,6 +215,6 @@ def main():
     duration = time.perf_counter() - start_time
 
     display_summary(results, duration)
-
+    generate_report(target, target_ip, scan_date, duration, results)
 if __name__ == "__main__":
     main()
