@@ -6,7 +6,6 @@ import socket
 import datetime
 import time
 from pathlib import Path
-import ipaddress
 
 # Common TCP ports and their associated services.
 COMMON_PORTS = {
